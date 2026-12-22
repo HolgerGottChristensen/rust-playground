@@ -158,8 +158,10 @@ pub(crate) struct MetaVersionsResponse {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct MetaChannelVersionResponse {
     pub(crate) rustc: MetaVersionResponse,
-    pub(crate) rustfmt: MetaVersionResponse,
-    pub(crate) clippy: MetaVersionResponse,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) rustfmt: Option<MetaVersionResponse>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) clippy: Option<MetaVersionResponse>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) miri: Option<MetaVersionResponse>,
 }

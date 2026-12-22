@@ -59,8 +59,8 @@ pub struct Versions {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChannelVersions {
     pub rustc: Version,
-    pub rustfmt: Version,
-    pub clippy: Version,
+    pub rustfmt: Option<Version>,
+    pub clippy: Option<Version>,
     pub miri: Option<Version>,
 }
 
@@ -152,14 +152,8 @@ pub enum ContainerVersionsError {
     #[snafu(display("Failed to get `rustfmt` version"))]
     Rustfmt { source: VersionError },
 
-    #[snafu(display("`cargo fmt` not executable"))]
-    RustfmtMissing,
-
     #[snafu(display("Failed to get clippy version"))]
     Clippy { source: VersionError },
-
-    #[snafu(display("`cargo clippy` not executable"))]
-    ClippyMissing,
 
     #[snafu(display("Failed to get miri version"))]
     Miri { source: VersionError },
@@ -490,6 +484,11 @@ impl LowerRequest for ExecuteRequest {
         };
         args.push(cmd);
 
+        // Skip documentation tests: there is no rustdoc for this compiler.
+        if self.tests {
+            args.push("--tests");
+        }
+
         if let Mode::Release = self.mode {
             args.push("--release");
         }
@@ -610,12 +609,6 @@ impl LowerRequest for CompileRequest {
         match self.target {
             Assembly(flavor, _, _) => {
                 args.extend(&["--", "--emit", "asm=compilation"]);
-
-                // Enable extra assembly comments for nightly builds
-                if let Channel::Nightly = self.channel {
-                    args.push("-Z");
-                    args.push("verbose-asm");
-                }
 
                 args.push("-C");
                 match flavor {
@@ -1036,22 +1029,17 @@ where
     pub async fn versions(&self) -> Result<Versions, VersionsError> {
         use versions_error::*;
 
-        let [stable, beta, nightly] =
-            [Channel::Stable, Channel::Beta, Channel::Nightly].map(async |c| {
-                let c = self.select_channel(c).await?;
-                c.versions().await.map_err(VersionsChannelError::from)
-            });
-
-        let stable = async { stable.await.context(StableSnafu) };
-        let beta = async { beta.await.context(BetaSnafu) };
-        let nightly = async { nightly.await.context(NightlySnafu) };
-
-        let (stable, beta, nightly) = try_join!(stable, beta, nightly)?;
+        // There is only one compiler, so every channel reports it.
+        let versions = async {
+            let c = self.select_channel(Channel::Stable).await?;
+            c.versions().await.map_err(VersionsChannelError::from)
+        };
+        let versions = versions.await.context(StableSnafu)?;
 
         Ok(Versions {
-            stable,
-            beta,
-            nightly,
+            stable: versions.clone(),
+            beta: versions.clone(),
+            nightly: versions,
         })
     }
 
@@ -1252,7 +1240,10 @@ where
         Ok(self.backend)
     }
 
-    async fn select_channel(&self, channel: Channel) -> Result<&Container, Error> {
+    async fn select_channel(&self, _channel: Channel) -> Result<&Container, Error> {
+        // There is only one compiler; never start a second container for it.
+        let channel = Channel::Stable;
+
         let container = match channel {
             Channel::Stable => &self.stable,
             Channel::Beta => &self.beta,
@@ -1380,20 +1371,14 @@ impl Container {
         };
         let rustfmt = {
             let token = token.clone();
-            async {
-                self.tool_version(token, "fmt")
-                    .await
-                    .context(RustfmtSnafu)?
-                    .context(RustfmtMissingSnafu)
-            }
+            async { self.tool_version(token, "fmt").await.context(RustfmtSnafu) }
         };
         let clippy = {
             let token = token.clone();
             async {
                 self.tool_version(token, "clippy")
                     .await
-                    .context(ClippySnafu)?
-                    .context(ClippyMissingSnafu)
+                    .context(ClippySnafu)
             }
         };
         let miri = {
@@ -2937,10 +2922,13 @@ impl Backend for DockerBackend {
 
 impl Channel {
     fn to_container_name(self) -> &'static str {
+        static IMAGE: LazyLock<String> = LazyLock::new(|| {
+            std::env::var("HKT_COMPILER_IMAGE")
+                .unwrap_or_else(|_| "hkt-playground-compiler".to_owned())
+        });
+
         match self {
-            Channel::Stable => "rust-stable",
-            Channel::Beta => "rust-beta",
-            Channel::Nightly => "rust-nightly",
+            Channel::Stable | Channel::Beta | Channel::Nightly => &IMAGE,
         }
     }
 }

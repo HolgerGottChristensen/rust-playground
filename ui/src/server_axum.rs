@@ -960,8 +960,8 @@ pub(crate) mod api_orchestrator_integration_impls {
                 clippy,
                 miri,
             } = other;
-            let [rustc, rustfmt, clippy] = [rustc, rustfmt, clippy].map(|v| (&v).into());
-            let miri = miri.map(|v| (&v).into());
+            let rustc = (&rustc).into();
+            let [rustfmt, clippy, miri] = [rustfmt, clippy, miri].map(|v| v.map(|v| (&v).into()));
             Self {
                 rustc,
                 rustfmt,
