@@ -1,4 +1,5 @@
 # Builds the images and tests the real playground, natively on each architecture.
+# If everything passes on the hkt branch, publishes the tested images to ghcr.io.
 name: HKT playground
 on:
   push:
@@ -55,3 +56,41 @@ jobs:
           name: images-${{ matrix.arch }}
           path: images-${{ matrix.arch }}.tar.gz
           compression-level: 0
+
+  publish:
+    needs: build # both architectures must pass
+    if: github.ref == 'refs/heads/hkt'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: publish
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: images-*
+          merge-multiple: true
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Publish the tested images
+        run: |
+          set -euo pipefail
+          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" # image names must be lowercase
+          version="${GITHUB_SHA::12}"
+
+          for arch in amd64 arm64; do
+            docker load -i "images-$arch.tar.gz"
+            for image in hkt-playground-ui hkt-playground-compiler; do
+              docker tag "$image" "$registry/$image:$version-$arch"
+              docker push "$registry/$image:$version-$arch"
+            done
+          done
+
+          # Combine both architectures under one name. The web server goes last, so that
+          # "latest" never refers to a server whose compiler image is not there yet.
+          for image in hkt-playground-compiler hkt-playground-ui; do
+            docker buildx imagetools create \
+              -t "$registry/$image:$version" -t "$registry/$image:latest" \
+              "$registry/$image:$version-amd64" "$registry/$image:$version-arm64"
+          done

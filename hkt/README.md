@@ -11,6 +11,18 @@ This is a fork. The `main` branch follows upstream, and the `hkt` branch adds ou
 
 `git diff main...hkt` shows all of it. Run the commands below from this folder.
 
+## Run the published images
+
+The workflow publishes images for x86-64 and ARM64 after its tests pass. Download
+[compose.published.yaml](compose.published.yaml), then:
+
+```sh
+docker compose -f compose.published.yaml up -d
+# open http://127.0.0.1:5001
+```
+
+Set `HKT_VERSION` to the first 12 characters of a commit hash to run that version.
+
 ## Build and run
 
 Needs Docker with BuildKit, internet access, and several GB of free disk space.

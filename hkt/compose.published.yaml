@@ -1,0 +1,31 @@
+# Runs the published images, without building anything. This file is all you need:
+#   docker compose -f compose.published.yaml up -d
+# To update, run it again with "pull" instead of "up -d" first.
+name: hkt-playground
+
+services:
+  ui:
+    image: ghcr.io/holgergottchristensen/hkt-playground-ui:${HKT_VERSION:-latest}
+    init: true
+    restart: unless-stopped
+    depends_on:
+      compiler:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:5001:5000"
+    volumes:
+      # Lets the server start one container per session. This is equivalent to root on the host.
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      HKT_COMPILER_IMAGE: ghcr.io/holgergottchristensen/hkt-playground-compiler:${HKT_VERSION:-latest}
+      # Each session can use up to 512 MB of memory.
+      PLAYGROUND_COORDINATORS_LIMIT: "8"
+      # Set a GitHub token with the "gist" scope to enable the Share button.
+      # PLAYGROUND_GITHUB_TOKEN: ""
+
+  # Only downloads the image that the server starts for each session, then exits.
+  compiler:
+    image: ghcr.io/holgergottchristensen/hkt-playground-compiler:${HKT_VERSION:-latest}
+    command: ["true"]
+    network_mode: none
+    restart: "no"
