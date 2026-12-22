@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Stand-in for the docker CLI, to test the server where Docker is not available.
+# Runs each session's worker directly, in its own temporary copy of the project. NOT a sandbox.
+# Needs HKT_TOOLCHAIN, HKT_WORKER and HKT_FAKE_STATE.
+set -u
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+case "$1" in
+run)
+    while [ $# -gt 0 ] && [ "$1" != --name ]; do shift; done
+    state="$HKT_FAKE_STATE/$2"
+    mkdir -p "$state/src"
+    cp "$here"/project/* "$state/"
+    trap 'rm -rf "$state"' EXIT
+    # Like a real container, inherit nothing from the server's environment.
+    env -i PATH="$HKT_TOOLCHAIN/bin:/usr/bin:/bin" HOME="$state" \
+        RUSTC_WRAPPER="$here/scripts/rustc-wrapper.sh" \
+        setsid --wait bash -c 'echo $$ > "$1.pid"; exec "$2" "$1"' _ "$state" "$HKT_WORKER" <&0
+    ;;
+kill)
+    pidfile="$HKT_FAKE_STATE/${!#}.pid"
+    kill -KILL -- "-$(cat "$pidfile")"
+    rm -f "$pidfile"
+    ;;
+*) echo "fake-docker: unsupported command: $1" >&2; exit 1 ;;
+esac

@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1
+# Assembles the two images from prebuilt/<architecture> without compiling. Use build-prebuilt.sh.
+
+FROM debian:bookworm-slim AS compiler
+ARG TARGETARCH
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libllvm15 \
+    && rm -rf /var/lib/apt/lists/* /usr/share/doc /usr/share/man /usr/share/locale \
+    && useradd --create-home --home-dir /playground playground
+COPY prebuilt/$TARGETARCH/toolchain /usr/local
+COPY prebuilt/$TARGETARCH/worker /usr/local/bin/
+COPY scripts/rustc-wrapper.sh /usr/local/bin/rustc-wrapper
+COPY --chown=playground project /playground
+COPY examples/functor.rs /tmp/functor.rs
+ENV RUSTC_WRAPPER=/usr/local/bin/rustc-wrapper
+USER playground
+WORKDIR /playground
+# Prove that the finished image can compile and run HKT code, and create Cargo.lock.
+RUN mkdir src && cp /tmp/functor.rs src/main.rs && cargo run && cargo clean && rm src/main.rs
+CMD ["worker", "/playground"]
+
+FROM docker:29-cli AS docker-cli
+
+FROM debian:bookworm-slim AS ui
+ARG TARGETARCH
+ARG COMPILER_IMAGE=hkt-playground-compiler
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
+COPY prebuilt/$TARGETARCH/ui /app/ui
+# The web page files are the same for every architecture.
+COPY prebuilt/frontend /app/build
+ENV HKT_COMPILER_IMAGE=$COMPILER_IMAGE \
+    PLAYGROUND_UI_ROOT=/app/build \
+    PLAYGROUND_UI_ADDRESS=0.0.0.0 \
+    PLAYGROUND_UI_PORT=5000 \
+    PLAYGROUND_COORDINATORS_LIMIT=8
+WORKDIR /app
+EXPOSE 5000
+CMD ["/app/ui"]

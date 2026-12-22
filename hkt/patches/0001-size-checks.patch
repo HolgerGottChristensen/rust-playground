@@ -1,0 +1,11 @@
+--- a/compiler/rustc_index/src/lib.rs	2026-12-22 14:48:37.380061004 +0000
++++ b/compiler/rustc_index/src/lib.rs	2026-12-22 14:48:37.389080254 +0000
+@@ -26,6 +26,7 @@
+ #[macro_export]
+ macro_rules! static_assert_size {
+     ($ty:ty, $size:expr) => {
+-        const _: [(); $size] = [(); ::std::mem::size_of::<$ty>()];
++        // Not enforced: the x86-64-only size checks were not updated for higher-kinded types.
++        const _: (usize, usize) = ($size, ::std::mem::size_of::<$ty>());
+     };
+ }

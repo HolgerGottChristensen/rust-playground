@@ -1,0 +1,57 @@
+# Builds the images and tests the real playground, natively on each architecture.
+name: HKT playground
+on:
+  push:
+    branches:
+    - hkt
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: rust-playground
+      - uses: actions/checkout@v4
+        with:
+          repository: HolgerGottChristensen/rustc
+          ref: 62fab7c9242a8368ed7f2b7799f20ca6415559b8
+          path: rustc
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build images
+        working-directory: rust-playground/hkt
+        run: ./build.sh
+      - name: Start
+        working-directory: rust-playground/hkt
+        run: |
+          docker compose up -d
+          curl --retry 30 --retry-delay 1 --retry-all-errors -sSf -o /dev/null http://127.0.0.1:5001
+      - name: Test the server and sandbox
+        working-directory: rust-playground/hkt
+        run: ./smoke-test.py
+      - name: Test the web UI
+        if: matrix.arch == 'amd64' # Chrome is not preinstalled on the ARM64 runner
+        working-directory: rust-playground/hkt
+        run: CHROMIUM=google-chrome node tests/ui-test.mjs
+      - name: Server log
+        if: failure()
+        working-directory: rust-playground/hkt
+        run: docker compose logs --tail 200
+      - name: Export images
+        run: docker save hkt-playground-ui hkt-playground-compiler | gzip > images-${{ matrix.arch }}.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: images-${{ matrix.arch }}
+          path: images-${{ matrix.arch }}.tar.gz
+          compression-level: 0

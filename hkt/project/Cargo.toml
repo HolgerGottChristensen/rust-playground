@@ -1,0 +1,15 @@
+[package]
+name = "playground"
+version = "0.0.1"
+authors = ["The HKT Rust Playground"]
+resolver = "2"
+
+[profile.dev]
+codegen-units = 1
+incremental = false
+
+[profile.release]
+codegen-units = 1
+incremental = false
+
+[dependencies]

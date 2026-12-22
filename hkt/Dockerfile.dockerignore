@@ -1,0 +1,7 @@
+.git
+**/target
+**/node_modules
+ui/frontend/build
+hkt/.build
+hkt/prebuilt
+hkt/tests

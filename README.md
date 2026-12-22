@@ -1,5 +1,7 @@
 # Rust Playground
 
+> This fork runs an experimental Rust compiler with higher-kinded types. See [hkt/README.md](hkt/README.md).
+
 This is the home of the [Rust Playground][real],
 also [hosted by Integer 32][us].
 

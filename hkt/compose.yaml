@@ -1,0 +1,17 @@
+name: hkt-playground
+
+services:
+  ui:
+    image: hkt-playground-ui:${HKT_TAG:-latest}
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5001:5000"
+    volumes:
+      # Lets the server start one container per session. This is equivalent to root on the host.
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      # Each session can use up to 512 MB of memory.
+      PLAYGROUND_COORDINATORS_LIMIT: "8"
+      # Set a GitHub token with the "gist" scope to enable the Share button.
+      # PLAYGROUND_GITHUB_TOKEN: ""

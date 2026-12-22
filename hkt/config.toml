@@ -1,0 +1,22 @@
+# rustc bootstrap settings. @TRIPLE@ is filled in by scripts/build-rustc.sh.
+changelog-seen = 2
+
+[llvm]
+# The prebuilt CI LLVM for this commit has expired; use Debian's LLVM 15.
+download-ci-llvm = false
+link-shared = true
+
+[build]
+docs = false
+compiler-docs = false
+submodules = false
+extended = false
+
+[rust]
+# "dev" allows #![feature(...)] and -Z flags.
+channel = "dev"
+debuginfo-level = 0
+codegen-tests = false
+
+[target.@TRIPLE@]
+llvm-config = "/usr/lib/llvm-15/bin/llvm-config"
