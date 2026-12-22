@@ -264,12 +264,6 @@ export const miriVersionDetailsText = createSelector(getMiri, versionDetails);
 const editionSelector = (state: State) => state.configuration.edition;
 const aliasingModelSelector = (state: State) => state.configuration.aliasingModel;
 
-const isNightlyChannel = createSelector(
-  channelSelector,
-  (channel) => channel === Channel.Nightly,
-);
-export const isHirAvailable = isNightlyChannel;
-
 export const wasmLikelyToWork = createSelector(
   crateTypeSelector,
   getCrateType, (userCrateType, crateType) => {
@@ -284,11 +278,9 @@ export const getModeLabel = (state: State) => {
   return `${mode}`;
 };
 
-export const getChannelLabel = createSelector(channelSelector, (channel) => `${channel}`);
-
 export const isEditionDefault = createSelector(
   editionSelector,
-  edition => edition === Edition.Rust2024,
+  edition => edition === Edition.Rust2021,
 );
 
 export const isBacktraceDefault = (state: State) => (

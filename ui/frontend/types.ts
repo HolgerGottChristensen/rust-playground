@@ -37,8 +37,8 @@ export type Version = z.infer<typeof Version>;
 
 export const ChannelVersion = z.object({
   rustc: Version,
-  rustfmt: Version,
-  clippy: Version,
+  rustfmt: Version.optional(),
+  clippy: Version.optional(),
   miri: Version.optional(),
 });
 
@@ -172,7 +172,6 @@ export const Edition = {
   Rust2015: '2015',
   Rust2018: '2018',
   Rust2021: '2021',
-  Rust2024: '2024',
 } as const;
 export type Edition = ValuesOf<typeof Edition>;
 const EditionSchema = z.enum(Object.values(Edition));

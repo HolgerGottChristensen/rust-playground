@@ -62,7 +62,7 @@ const initialState: State = {
   primaryAction: PrimaryActionAuto.Auto,
   channel: Channel.Stable,
   mode: Mode.Debug,
-  edition: Edition.Rust2024,
+  edition: Edition.Rust2021,
   backtrace: Backtrace.Disabled,
   aliasingModel: AliasingModel.Stacked,
 };

@@ -128,7 +128,7 @@ module.exports = function (_, argv) {
         ACE_THEMES: JSON.stringify(allThemes),
       }),
       new rspack.HtmlRspackPlugin({
-        title: 'Rust Playground',
+        title: 'HKT Rust Playground',
         template: 'index.ejs',
         filename: '../index.html',
       }),

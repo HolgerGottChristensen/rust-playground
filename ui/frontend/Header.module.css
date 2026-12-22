@@ -10,3 +10,9 @@
   padding: 1.25em 0;
   font-size: var(--secondary-font-size);
 }
+
+.version {
+  align-self: center;
+  cursor: help;
+  padding: 0 1em;
+}

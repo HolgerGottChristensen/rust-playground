@@ -1,11 +1,9 @@
 import React, { useCallback } from 'react';
 
 import ButtonMenuItem from './ButtonMenuItem';
-import MenuAside from './MenuAside';
 import MenuGroup from './MenuGroup';
 import * as actions from './actions';
-import { useAppDispatch, useAppSelector } from './hooks';
-import * as selectors from './selectors';
+import { useAppDispatch } from './hooks';
 
 import * as styles from './BuildMenu.module.css';
 
@@ -23,15 +21,11 @@ const useAppDispatchAndClose = (action: () => actions.ThunkAction, close: () => 
 };
 
 const BuildMenu: React.FC<BuildMenuProps> = (props) => {
-  const isHirAvailable = useAppSelector(selectors.isHirAvailable);
-  const wasmLikelyToWork = useAppSelector(selectors.wasmLikelyToWork);
-
   const compile = useAppDispatchAndClose(actions.performCompile, props.close);
   const compileToAssembly = useAppDispatchAndClose(actions.performCompileToAssembly, props.close);
   const compileToLLVM = useAppDispatchAndClose(actions.performCompileToLLVM, props.close);
   const compileToMir = useAppDispatchAndClose(actions.performCompileToMir, props.close);
-  const compileToHir = useAppDispatchAndClose(actions.performCompileToNightlyHir, props.close);
-  const compileToWasm = useAppDispatchAndClose(actions.performCompileToWasm, props.close);
+  const compileToHir = useAppDispatchAndClose(actions.performCompileToHir, props.close);
   const execute = useAppDispatchAndClose(actions.performExecute, props.close);
   const test = useAppDispatchAndClose(actions.performTest, props.close);
 
@@ -57,11 +51,6 @@ const BuildMenu: React.FC<BuildMenuProps> = (props) => {
       </ButtonMenuItem>
       <ButtonMenuItem name="HIR" onClick={compileToHir}>
         Build and show the resulting HIR, Rust’s syntax-based intermediate representation.
-        {!isHirAvailable && <HirAside />}
-      </ButtonMenuItem>
-      <ButtonMenuItem name="Wasm" onClick={compileToWasm}>
-        Build a WebAssembly module for web browsers, in the .WAT textual representation.
-        {!wasmLikelyToWork && <WasmAside />}
       </ButtonMenuItem>
     </MenuGroup>
   );
@@ -69,21 +58,6 @@ const BuildMenu: React.FC<BuildMenuProps> = (props) => {
 
 const Code: React.FC<{ children: string }> = ({ children }) => (
   <code className={styles.code}>{children}</code>
-);
-
-const HirAside: React.FC = () => (
-  <MenuAside>
-    Note: HIR currently requires using the Nightly channel, selecting this option will switch to
-    Nightly.
-  </MenuAside>
-);
-
-const WasmAside: React.FC = () => (
-  <MenuAside>
-    Note: WebAssembly works best when using the <Code>cdylib</Code> crate type, but the source code
-    does not specify an explicit crate type. Selecting this option will change the code to specify{' '}
-    <Code>cdylib</Code>.
-  </MenuAside>
 );
 
 export default BuildMenu;

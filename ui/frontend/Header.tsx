@@ -3,7 +3,6 @@ import React, { RefObject, useCallback, useRef } from 'react';
 import AdvancedOptionsMenu from './AdvancedOptionsMenu';
 import BuildMenu from './BuildMenu';
 import { ButtonSet, IconButton, IconLink, Button as OneButton, Rule } from './ButtonSet';
-import ChannelMenu from './ChannelMenu';
 import ConfigMenu from './ConfigMenu';
 import {
   BuildIcon,
@@ -15,7 +14,6 @@ import {
 } from './Icon';
 import ModeMenu from './ModeMenu';
 import PopButton, { ButtonProps } from './PopButton';
-import ToolsMenu from './ToolsMenu';
 import * as actions from './actions';
 import { useAppDispatch, useAppSelector } from './hooks';
 import { performGistSave } from './reducers/output/gist';
@@ -39,7 +37,7 @@ const Header: React.FC = () => {
           <ButtonSet>
             <ModeMenuButton menuContainer={menuContainer} />
             <Rule />
-            <ChannelMenuButton menuContainer={menuContainer} />
+            <CompilerVersion />
             <Rule />
             <AdvancedOptionsMenuButton menuContainer={menuContainer} />
           </ButtonSet>
@@ -48,10 +46,6 @@ const Header: React.FC = () => {
         <div className={styles.right}>
           <ButtonSet>
             <ShareButton />
-          </ButtonSet>
-
-          <ButtonSet>
-            <ToolsMenuButton menuContainer={menuContainer} />
           </ButtonSet>
 
           <ButtonSet>
@@ -114,22 +108,18 @@ const ModeMenuButton: React.FC<PortalProps> = ({ menuContainer }) => {
   return <PopButton Button={Button} Menu={ModeMenu} menuContainer={menuContainer} />;
 };
 
-const ChannelMenuButton: React.FC<PortalProps> = ({ menuContainer }) => {
-  const label = useAppSelector(selectors.getChannelLabel);
+const CompilerVersion: React.FC = () => {
+  const version = useAppSelector(selectors.stableVersionText);
 
-  const Button: React.FC<ButtonProps> = ({ toggle, ref }) => (
-    <OneButton
-      type="button"
-      title="Channel &mdash; Choose the Rust version"
-      ref={ref}
-      onClick={toggle}
-      iconRight={ExpandableIcon}
+  return (
+    <span
+      data-test-id="compiler-version"
+      className={styles.version}
+      title={`Experimental compiler with higher-kinded types, based on Rust ${version}`}
     >
-      {label}
-    </OneButton>
+      HKT
+    </span>
   );
-
-  return <PopButton Button={Button} Menu={ChannelMenu} menuContainer={menuContainer} />;
 };
 
 const AdvancedOptionsMenuButton: React.FC<PortalProps> = ({ menuContainer }) => {
@@ -153,22 +143,6 @@ const ShareButton: React.FC = () => {
       Share
     </OneButton>
   );
-};
-
-const ToolsMenuButton: React.FC<PortalProps> = ({ menuContainer }) => {
-  const Button: React.FC<ButtonProps> = ({ toggle, ref }) => (
-    <OneButton
-      type="button"
-      title="Run extra tools on the source code"
-      ref={ref}
-      onClick={toggle}
-      iconRight={ExpandableIcon}
-    >
-      Tools
-    </OneButton>
-  );
-
-  return <PopButton Button={Button} Menu={ToolsMenu} menuContainer={menuContainer} />;
 };
 
 const ConfigMenuButton: React.FC<PortalProps> = ({ menuContainer }) => {

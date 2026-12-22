@@ -7,51 +7,19 @@ import * as styles from './Help.module.css';
 
 import integer32LogoLight from './assets/integer32-logo-light.svg';
 import integer32LogoDark from './assets/integer32-logo-dark.svg';
+import { HELLO_WORLD } from './reducers/code';
 import { navigateToIndex } from './reducers/page';
 import { useAppSelector } from './hooks';
 import { baseUrlSelector } from './selectors';
 
 const ACE_URL = 'https://github.com/ajaxorg/ace';
 const MONACO_URL = 'https://microsoft.github.io/monaco-editor/';
-const CLIPPY_URL = 'https://github.com/rust-lang/rust-clippy';
-const MIRI_URL = 'https://github.com/rust-lang/miri';
-const CRATES_IO_URL = 'https://crates.io/';
-const RUST_COOKBOOK_URL = 'https://rust-lang-nursery.github.io/rust-cookbook/';
-const CRATES_URL = 'https://github.com/rust-lang/rust-playground/blob/main/compiler/base/Cargo.toml';
 const GIST_URL = 'https://gist.github.com/';
 const I32_URL = 'http://integer32.com/';
 const LOCALSTORAGE_URL = 'https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API';
 const ORIGINAL_PLAYGROUND_URL = 'https://github.com/rust-lang/rust-playpen';
 const REPO_URL = 'https://github.com/rust-lang/rust-playground';
-const RUSTFMT_URL = 'https://github.com/rust-lang/rustfmt';
 const SHEPMASTER_URL = 'https://github.com/shepmaster/';
-const RUST_EDITION_2018_URL = 'https://doc.rust-lang.org/edition-guide/rust-2018/index.html';
-
-const CRATE_EXAMPLE = `use rand::prelude::*;
-
-fn main() {
-    let mut rng = rand::rng();
-    println!("{}", rng.random::<u8>());
-}`;
-
-const CLIPPY_EXAMPLE = `fn main() {
-    match true {
-        true => println!("true"),
-        false => println!("false"),
-    }
-}`;
-
-const MIRI_EXAMPLE = `fn main() {
-    let mut a: [u8; 0] = [];
-    unsafe {
-        *a.get_unchecked_mut(1) = 1;
-    }
-}`;
-
-const RUSTFMT_EXAMPLE = `// wow, this is ugly!
-fn main ()
-{ struct Foo { a: u8, b: String, }
-match 4 {2=>{},_=>{}} }`;
 
 const LINK_EXAMPLE_CODE = 'fn main() { println!("hello world!"); }';
 
@@ -120,60 +88,19 @@ const Help: React.FC = () => {
       </LinkableSection>
 
       <LinkableSection id="features" header="Features" level="h2">
-        <LinkableSection id="features-crates" header="Crates" level="h3">
+        <LinkableSection id="features-hkt" header="Higher-kinded types" level="h3">
           <p>
-            The playground provides the top 100 most downloaded crates
-          from <a href={CRATES_IO_URL}>crates.io</a>, the crates from
-          the <a href={RUST_COOKBOOK_URL}>Rust Cookbook</a>, and all
-                                        of their dependencies. To use a crate, add the appropriate
-            {' '}
-            <Code>extern crate foo</Code> line to the code, or, since
-            {' '}
-            <a href={RUST_EDITION_2018_URL}>Rust Edition 2018</a>, just
-            {' '}
-            <Code>use</Code> any item from that crate.
+            This playground uses an experimental compiler, forked from Rust 1.68, that
+            supports higher-kinded types. A parameter such as <Code>{'I<%J>'}</Code> stands
+            for a type that itself takes a type, like <Code>Option</Code>.
           </p>
 
-          <Example code={CRATE_EXAMPLE} />
+          <Example code={HELLO_WORLD} />
 
           <p>
-            See the <a href={CRATES_URL}>complete list of crates</a> to know
-            what’s available.
+            The compiler is a prototype and may crash on some programs. Only the standard
+            library is available, and Rust 2021 is the newest edition.
           </p>
-        </LinkableSection>
-
-        <LinkableSection id="features-formatting" header="Formatting code" level="h3">
-          <p>
-            <a href={RUSTFMT_URL}>rustfmt</a> is a tool for formatting Rust code
-          according to the Rust style guidelines. Click on the <strong>Format</strong>
-            {' '}
-            button in the <strong>Tools</strong> menu to automatically reformat your code.
-          </p>
-
-          <Example code={RUSTFMT_EXAMPLE} />
-        </LinkableSection>
-
-        <LinkableSection id="features-linting" header="Linting code" level="h3">
-          <p>
-            <a href={CLIPPY_URL}>Clippy</a> is a collection of lints to catch common
-          mistakes and improve your Rust code. Click on the <strong>Clippy</strong>
-            {' '}
-            button in the <strong>Tools</strong> menu to see possible improvements to your
-            code.
-          </p>
-
-          <Example code={CLIPPY_EXAMPLE} />
-        </LinkableSection>
-
-        <LinkableSection id="features-miri" header="Checking code for undefined behavior" level="h3">
-          <p>
-            <a href={MIRI_URL}>Miri</a> is an interpreter for Rust’s mid-level intermediate
-            representation (MIR) and can be used to detect certain kinds of undefined behavior
-          in your unsafe Rust code. Click on the <strong>Miri</strong> button in
-          the <strong>Tools</strong> menu to check.
-          </p>
-
-          <Example code={MIRI_EXAMPLE} />
         </LinkableSection>
 
         <LinkableSection id="features-sharing" header="Sharing code" level="h3">
@@ -223,8 +150,8 @@ const Help: React.FC = () => {
         <LinkableSection id="features-output-formats" header="Output formats" level="h3">
           <p>
             Instead of executing the code, you can also see intermediate
-            output of the compiler as x86_64 assembly, LLVM IR, Rust MIR, or
-            WebAssembly. This is often used in conjunction with the
+            output of the compiler as assembly, LLVM IR, Rust MIR, or
+            Rust HIR. This is often used in conjunction with the
             {' '}
             <a href="#features-modes">mode</a> set to “Release” to see how the
             compiler has chosen to optimize some specific piece of code.
@@ -245,21 +172,6 @@ const Help: React.FC = () => {
             You can choose which mode to compile in using the <strong>Mode</strong>
             {' '}
             menu.
-          </p>
-        </LinkableSection>
-
-        <LinkableSection id="features-channels" header="Rust channels" level="h3">
-          <p>
-            Rust releases new <strong>stable</strong> versions every 6
-          weeks. Between these stable releases, <strong>beta</strong> versions of the
-                                        next stable release are made available. In addition, builds containing
-          experimental features are produced <strong>nightly</strong>.
-          </p>
-
-          <p>
-            You can choose which channel to compile with using the
-            {' '}
-            <strong>Channel</strong> menu.
           </p>
         </LinkableSection>
 

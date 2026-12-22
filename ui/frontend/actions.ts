@@ -77,11 +77,6 @@ const performTestOnly = (): ThunkAction => (dispatch, getState) => {
   return dispatch(performCommonExecute(crateType, true));
 };
 
-const performCompileToNightlyHirOnly = (): ThunkAction => (dispatch) => {
-  dispatch(changeChannel(Channel.Nightly));
-  dispatch(performCompileToHirOnly());
-};
-
 const performCompileToCdylibWasmOnly = (): ThunkAction => (dispatch, getState) => {
   const state = getState();
 
@@ -138,8 +133,8 @@ export const performCompileToMir = performAndSwitchPrimaryAction(
   performCompileToMirOnly,
   PrimaryActionCore.Mir,
 );
-export const performCompileToNightlyHir = performAndSwitchPrimaryAction(
-  performCompileToNightlyHirOnly,
+export const performCompileToHir = performAndSwitchPrimaryAction(
+  performCompileToHirOnly,
   PrimaryActionCore.Hir,
 );
 export const performCompileToWasm = performAndSwitchPrimaryAction(
@@ -163,20 +158,10 @@ export function indexPageLoad({
   return function (dispatch) {
     const channel = parseChannel(version) || Channel.Stable;
     const mode = parseMode(modeString) || Mode.Debug;
-    let maybeEdition = parseEdition(editionString);
 
     dispatch(navigateToIndex());
 
-    if (code || gist) {
-      // We need to ensure that any links that predate the existence
-      // of editions will *forever* pick 2015. However, if we aren't
-      // loading code, then allow the edition to remain the default.
-      if (!maybeEdition) {
-        maybeEdition = Edition.Rust2015;
-      }
-    }
-
-    const edition = maybeEdition || Edition.Rust2024;
+    const edition = parseEdition(editionString) || Edition.Rust2021;
 
     if (code) {
       dispatch(changeFileViewAutomatically(FileView.Single));
@@ -198,7 +183,7 @@ export function showExample(code: string): ThunkAction {
     dispatch(navigateToIndex());
     dispatch(changeChannel(Channel.Stable));
     dispatch(changeMode(Mode.Debug));
-    dispatch(changeEdition(Edition.Rust2024));
+    dispatch(changeEdition(Edition.Rust2021));
     dispatch(editCode(code));
   };
 }
