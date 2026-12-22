@@ -37,7 +37,15 @@ def need(ok, result):
 
 
 def versions():
-    r = get("/meta/versions")
+    # A server that has just started answers with an error until it has asked the compiler.
+    for attempt in range(30):
+        try:
+            r = get("/meta/versions")
+            break
+        except urllib.error.HTTPError:
+            if attempt == 29:
+                raise
+            time.sleep(1)
     need(r["stable"]["rustc"]["version"].startswith("1.68"), r)
 
 def plain_program():
